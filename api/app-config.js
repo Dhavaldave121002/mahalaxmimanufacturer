@@ -3,6 +3,11 @@ import fs from 'fs';
 import path from 'path';
 import { requireAdminSession } from './_lib/admin-session.js';
 import { ensureCouponsTable } from './coupons.js';
+import {
+  getCustomizationPricing,
+  normalizeCustomizationPricing,
+  saveCustomizationPricing
+} from './_lib/customization-pricing.js';
 
 // Helper to read current public/app-config.json safely
 function readFallbackConfig() {
@@ -428,33 +433,56 @@ export default async function handler(req, res) {
     // 5. Customization Pricing Sync & Configuration
     if (action === 'update_customization_pricing') {
       const pricing = body.customizationPricing || body.pricing;
-      if (!pricing || typeof pricing !== 'object') {
-        return res.status(400).json({ success: false, error: 'Invalid customization pricing payload' });
+      if (!pool && process.env.NODE_ENV === 'production') {
+        return res.status(503).json({
+          success: false,
+          error: 'Customization pricing cannot be saved because the database is unavailable.'
+        });
       }
-      const currentConfig = readFallbackConfig() || {};
-      currentConfig.customizationPricing = {
-        ...(currentConfig.customizationPricing || {}),
-        ...pricing
-      };
-      currentConfig.lastSyncedAt = new Date().toISOString();
-      saveFallbackConfig(currentConfig);
 
-      if (pool) {
-        try {
-          await pool.query(
-            `INSERT INTO app_settings (setting_key, setting_value) VALUES ('customization_pricing', ?)
-             ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)`,
-            [JSON.stringify(currentConfig.customizationPricing)]
-          );
-        } catch (e) {
-          // quiet fallback if app_settings schema differs
-        }
+      let currentPricing;
+      try {
+        currentPricing = await getCustomizationPricing(pool);
+      } catch (error) {
+        console.error('Customization pricing could not be loaded before save:', error);
+        return res.status(503).json({
+          success: false,
+          error: 'Current customization pricing could not be loaded.'
+        });
+      }
+
+      let normalizedPricing;
+      try {
+        normalizedPricing = normalizeCustomizationPricing(pricing, currentPricing);
+      } catch (error) {
+        return res.status(400).json({ success: false, error: error.message });
+      }
+
+      try {
+        if (pool) await saveCustomizationPricing(pool, normalizedPricing);
+      } catch (error) {
+        console.error('Customization pricing database save failed:', error);
+        return res.status(503).json({
+          success: false,
+          error: 'Customization pricing could not be saved to the database.'
+        });
+      }
+
+      const currentConfig = readFallbackConfig() || {};
+      currentConfig.customizationPricing = normalizedPricing;
+      currentConfig.lastSyncedAt = new Date().toISOString();
+      const fallbackSaved = saveFallbackConfig(currentConfig);
+      if (!pool && !fallbackSaved) {
+        return res.status(503).json({
+          success: false,
+          error: 'Customization pricing could not be saved.'
+        });
       }
 
       return res.status(200).json({
         success: true,
         message: 'Customization pricing updated and synced across Website & Mobile App!',
-        data: currentConfig.customizationPricing
+        data: normalizedPricing
       });
     }
   }
@@ -594,6 +622,16 @@ export default async function handler(req, res) {
       const fallbackCoupons = rawFallbackCoupons.filter(
         c => c.isActive && c.isFeatured !== false && c.suggestionMode !== 'SECRET_MANUAL_ONLY' && c.targetPlatform !== 'WEB_ONLY'
       );
+      let customizationPricing;
+      try {
+        customizationPricing = await getCustomizationPricing(pool);
+      } catch (error) {
+        console.error('MySQL customization pricing load failed:', error);
+        return res.status(503).json({
+          success: false,
+          error: 'Customization pricing is temporarily unavailable.'
+        });
+      }
 
       return res.status(200).json({
         success: true,
@@ -628,15 +666,7 @@ export default async function handler(req, res) {
             savingsNote: "You save ₹{savings} ({discount}% off combo)",
             bundleMaxProducts: 3
           },
-          customizationPricing: readFallbackConfig()?.customizationPricing || {
-            'No Customization': 0,
-            'Only Logo': 12,
-            'Only Design': 22,
-            'Design & Logo': 32,
-            'Embroidery Branding': 42,
-            'Custom Weave & GSM': 55,
-            'Custom Size': 20
-          }
+          customizationPricing
         }
       });
     } catch (e) {
@@ -662,6 +692,7 @@ export default async function handler(req, res) {
       bundleMaxProducts: 3
     }
   };
+  fallback.customizationPricing = await getCustomizationPricing(null);
 
   if (new URL(req.url || '/', 'http://localhost').searchParams.get('platform') === 'shared') {
     fallback.banners = (fallback.banners || []).filter(

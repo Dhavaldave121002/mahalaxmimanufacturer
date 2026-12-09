@@ -316,7 +316,8 @@ export const ProductDetailPage: React.FC = () => {
   // Live Reviews State
   const [reviewResult, setReviewResult] = useState<{ productId: string; reviews: any[] } | null>(null);
   const reviewsLoading = Boolean(product?.id && reviewResult?.productId !== product.id);
-  const reviewsList = reviewResult?.productId === product?.id ? reviewResult.reviews : [];
+  const reviewsList =
+    product && reviewResult?.productId === product.id ? reviewResult.reviews : [];
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewSuccess, setReviewSuccess] = useState(false);
@@ -1346,11 +1347,11 @@ export const ProductDetailPage: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
                   {[
                     { type: 'No Customization', label: 'Standard Pack', icon: Check, badge: 'Free (+₹0)', desc: 'Standard bulk packing' },
-                    { type: 'Only Logo', label: 'Only Logo Print', icon: Star, badge: '+₹12/pc', desc: 'Screen / DTF Logo' },
-                    { type: 'Only Design', label: 'Only Design', icon: Palette, badge: '+₹22/pc', desc: 'All-over custom print' },
-                    { type: 'Design & Logo', label: 'Design & Logo', icon: Sparkles, badge: '+₹32/pc', desc: 'Pattern + Logo' },
-                    { type: 'Embroidery Branding', label: 'Embroidery', icon: Sparkles, badge: '+₹42/pc', desc: 'Thread embroidery' },
-                    { type: 'Custom Weave & GSM', label: 'Weave & GSM', icon: Layers, badge: '+₹55/pc', desc: 'Mill loom & GSM spec' }
+                    { type: 'Only Logo', label: 'Only Logo Print', icon: Star, badge: `+₹${getCustomizationCharge('Only Logo')}/pc`, desc: 'Screen / DTF Logo' },
+                    { type: 'Only Design', label: 'Only Design', icon: Palette, badge: `+₹${getCustomizationCharge('Only Design')}/pc`, desc: 'All-over custom print' },
+                    { type: 'Design & Logo', label: 'Design & Logo', icon: Sparkles, badge: `+₹${getCustomizationCharge('Design & Logo')}/pc`, desc: 'Pattern + Logo' },
+                    { type: 'Embroidery Branding', label: 'Embroidery', icon: Sparkles, badge: `+₹${getCustomizationCharge('Embroidery Branding')}/pc`, desc: 'Thread embroidery' },
+                    { type: 'Custom Weave & GSM', label: 'Weave & GSM', icon: Layers, badge: `+₹${getCustomizationCharge('Custom Weave & GSM')}/pc`, desc: 'Mill loom & GSM spec' }
                   ].map(opt => {
                     const isSelected = customizationType === opt.type;
                     const IconComponent = opt.icon;
@@ -1900,7 +1901,7 @@ export const ProductDetailPage: React.FC = () => {
                         <option value="Standard Mill Cut">Standard Mill Cut (Factory Default)</option>
                         <option value="Medium Commercial Cut (50x100cm)">Medium Commercial Cut (50x100cm)</option>
                         <option value="Large Hospitality Cut (75x150cm)">Large Hospitality Cut (75x150cm)</option>
-                        <option value="Custom Dimensions">Custom Dimensions (+₹20/pc Add-on)</option>
+                        <option value="Custom Dimensions">Custom Dimensions (+₹{CUSTOM_SIZE_ADDON_CHARGE}/pc Add-on)</option>
                       </select>
                       {selectedSize === 'Custom Dimensions' && (
                         <input

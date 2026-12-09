@@ -44,6 +44,15 @@ import {
   Terminal
 } from 'lucide-react';
 
+const CUSTOMIZATION_PRICING_FIELDS = [
+  { key: 'Only Logo', label: 'Logo printing', description: 'Screen or DTF logo printing per piece.' },
+  { key: 'Only Design', label: 'Custom design', description: 'All-over pattern or artwork per piece.' },
+  { key: 'Design & Logo', label: 'Design and logo', description: 'Custom artwork and logo placement per piece.' },
+  { key: 'Embroidery Branding', label: 'Embroidery branding', description: 'Thread embroidery per piece.' },
+  { key: 'Custom Weave & GSM', label: 'Custom weave and GSM', description: 'Custom loom and fabric specification per piece.' },
+  { key: 'Custom Size', label: 'Custom size', description: 'Custom-size charge per piece.' }
+] as const;
+
 export const MobileAppManager: React.FC = () => {
   const {
     mobileAppConfig,
@@ -106,6 +115,12 @@ export const MobileAppManager: React.FC = () => {
 
   const handleSaveCustomPricing = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (CUSTOMIZATION_PRICING_FIELDS.some(({ key }) =>
+      !Number.isFinite(customPricingForm[key]) || customPricingForm[key] < 0
+    )) {
+      setCustomPricingMsg('❌ Enter a valid non-negative price for every option.');
+      return;
+    }
     setSavingCustomPricing(true);
     setCustomPricingMsg('');
     try {
@@ -1362,6 +1377,10 @@ export const MobileAppManager: React.FC = () => {
                     <strong className="text-slate-900 block font-mono">6. app_settings &amp; notifs</strong>
                     <span className="text-slate-500 text-[11px]">App version, maintenance mode, flash deals, and push alerts.</span>
                   </div>
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <strong className="text-slate-900 block font-mono">app_customization_pricing</strong>
+                    <span className="text-slate-500 text-[11px]">Durable Admin fees shared by product pricing and checkout quotes.</span>
+                  </div>
                 </div>
               </div>
 
@@ -1422,6 +1441,67 @@ export const MobileAppManager: React.FC = () => {
                 </div>
               </div>
             </div>
+          )}
+
+          {activeSubTab === 'customization' && (
+            <form onSubmit={handleSaveCustomPricing} className="space-y-5">
+              <div>
+                <h3 className="text-base sm:text-lg font-black text-navy flex items-center gap-2">
+                  <Palette className="w-5 h-5 text-purple-600" />
+                  Customization Pricing
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  These per-piece fees update product prices and are applied again by the server when checkout is quoted.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {CUSTOMIZATION_PRICING_FIELDS.map(({ key, label, description }) => (
+                  <label key={key} className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                    <span className="block text-sm font-bold text-slate-800">{label}</span>
+                    <span className="block text-[11px] text-slate-500">{description}</span>
+                    <span className="flex items-center gap-2">
+                      <span className="font-bold text-slate-600">₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        required
+                        value={customPricingForm[key] ?? ''}
+                        onChange={event => setCustomPricingForm(previous => ({
+                          ...previous,
+                          [key]: event.target.value === '' ? 0 : Number(event.target.value)
+                        }))}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold text-slate-900 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-100"
+                        aria-label={`${label} fee in rupees per piece`}
+                      />
+                      <span className="whitespace-nowrap text-xs text-slate-500">/ piece</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={savingCustomPricing}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-bold hover:bg-purple-700 disabled:opacity-60"
+                >
+                  <Save className="w-4 h-4" />
+                  {savingCustomPricing ? 'Saving…' : 'Save Pricing'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetCustomPricing}
+                  className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold hover:bg-slate-50"
+                >
+                  Restore Defaults
+                </button>
+                {customPricingMsg && (
+                  <p role="status" className="text-xs font-semibold text-slate-700">{customPricingMsg}</p>
+                )}
+              </div>
+            </form>
           )}
         </div>
 

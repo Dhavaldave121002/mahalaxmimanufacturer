@@ -557,7 +557,13 @@ export const CheckoutPage: React.FC = () => {
           items: cart.map(item => ({
             productId: item.productId,
             quantity: item.quantity,
-            variantId: item.selectedVariant?.id
+            variantId: item.selectedVariant?.id,
+            customization: item.customization
+              ? {
+                  type: item.customization.type,
+                  selectedSize: item.customization.selectedSize
+                }
+              : undefined
           })),
           couponCode: appliedCoupon,
           source: 'WEB',

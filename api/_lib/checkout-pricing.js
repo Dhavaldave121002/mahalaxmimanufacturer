@@ -1,5 +1,6 @@
 import { validateCouponRecord } from './coupon-validation.js';
 import { ensureCouponsTable } from '../coupons.js';
+import { getCustomizationPricing } from './customization-pricing.js';
 
 export class CheckoutQuoteError extends Error {
   constructor(message) {
@@ -17,6 +18,23 @@ function parseJson(value, fallback) {
   }
 }
 
+function getCustomizationCharge(customization, pricing) {
+  if (!customization) return 0;
+  const type = typeof customization.type === 'string' ? customization.type : '';
+  const typeCharge = Number(pricing[type] ?? 0);
+  const selectedSize = typeof customization.selectedSize === 'string'
+    ? customization.selectedSize
+    : '';
+  const sizeCharge = selectedSize.toLowerCase().includes('custom')
+    ? Number(pricing['Custom Size'] ?? 0)
+    : 0;
+  if (!Number.isFinite(typeCharge) || typeCharge < 0 ||
+      !Number.isFinite(sizeCharge) || sizeCharge < 0) {
+    throw new CheckoutQuoteError('The current customization price is invalid.');
+  }
+  return typeCharge + sizeCharge;
+}
+
 export async function calculateCheckoutQuote(pool, {
   items,
   couponCode = '',
@@ -32,7 +50,15 @@ export async function calculateCheckoutQuote(pool, {
   const normalizedItems = items.map(item => ({
     productId: String(item.productId || item.id || ''),
     quantity: Number(item.quantity),
-    variantId: item.variantId ? String(item.variantId) : ''
+    variantId: item.variantId ? String(item.variantId) : '',
+    customization: item.customization && typeof item.customization === 'object'
+      ? {
+          type: typeof item.customization.type === 'string' ? item.customization.type : '',
+          selectedSize: typeof item.customization.selectedSize === 'string'
+            ? item.customization.selectedSize
+            : ''
+        }
+      : null
   }));
   if (normalizedItems.some(item =>
     !item.productId || !Number.isInteger(item.quantity) || item.quantity < 1
@@ -57,6 +83,7 @@ export async function calculateCheckoutQuote(pool, {
   }
 
   const lineItems = [];
+  const customizationPricing = await getCustomizationPricing(pool);
   let subtotal = 0;
   let totalTax = 0;
   for (const item of normalizedItems) {
@@ -93,6 +120,7 @@ export async function calculateCheckoutQuote(pool, {
       }
       unitPrice += Number(variant.priceDelta || 0);
     }
+    unitPrice += getCustomizationCharge(item.customization, customizationPricing);
     if (!Number.isFinite(unitPrice) || unitPrice < 0) {
       throw new CheckoutQuoteError(`The current price for ${product.name} is invalid.`);
     }

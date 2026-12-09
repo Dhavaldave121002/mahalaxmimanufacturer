@@ -934,10 +934,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateCustomizationPricingConfig = async (newPricing: Record<string, number>): Promise<{ success: boolean; message: string }> => {
     try {
       const merged = { ...customizationPricingState, ...newPricing };
-      setCustomizationPricingState(merged);
-      updateCustomizationPricing(merged);
-      try { localStorage.setItem('mle_customization_pricing', JSON.stringify(merged)); } catch {}
-
       const res = await fetch('/api/app-config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -950,6 +946,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!res.ok || !data.success) {
         return { success: false, message: data.error || 'Failed to update customization pricing on server' };
       }
+      if (!data.data || typeof data.data !== 'object' || Array.isArray(data.data)) {
+        return { success: false, message: 'The server returned an invalid customization pricing response.' };
+      }
+      const savedPricing = data.data as Record<string, number>;
+      setCustomizationPricingState(savedPricing);
+      updateCustomizationPricing(savedPricing);
+      try { localStorage.setItem('mle_customization_pricing', JSON.stringify(savedPricing)); } catch {}
       return { success: true, message: data.message || 'Customization pricing updated successfully!' };
     } catch (err: any) {
       console.error('Failed to update customization pricing:', err);
@@ -1252,6 +1255,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       customizationCharge: customCharge
     };
   };
+
+  useEffect(() => {
+    setCart(previous => previous.map(item => {
+      const currentProduct = products.find(product => product.id === item.productId) ?? item.product;
+      const { unitPrice, appliedTier } = calculateEffectiveUnitPrice(
+        currentProduct,
+        item.quantity,
+        item.selectedVariant,
+        item.customization
+      );
+      return {
+        ...item,
+        product: currentProduct,
+        unitPrice,
+        totalPrice: unitPrice * item.quantity,
+        appliedTier
+      };
+    }));
+  }, [customizationPricingState]);
 
   const addToCart = (
     product: Product,
