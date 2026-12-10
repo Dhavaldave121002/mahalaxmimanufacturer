@@ -42,9 +42,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const discountPercent = Math.round(((product.mrp - product.retailPrice) / product.mrp) * 100);
 
   return (
-    <div className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_2px_8px_rgba(15,23,42,0.08)] transition-all duration-300 hover:border-indigo/50 hover:shadow-premium sm:rounded-3xl">
+    <div className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-indigo/40 hover:shadow-premium sm:rounded-3xl">
       {/* Top Image Container */}
-      <Link to={`/product/${product.slug}`} aria-label={`View details of ${product.name}`} className="relative aspect-square overflow-hidden bg-slate-50 block">
+      <Link to={`/product/${product.slug}`} aria-label={`View details of ${product.name}`} className="relative aspect-square overflow-hidden bg-gradient-to-br from-white via-white to-ivory-subtle block">
         {preferredImage ? (
           <img
             src={preferredImage}
@@ -94,7 +94,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             e.stopPropagation();
             toggleWishlist(product.id);
           }}
-          className={`absolute top-2.5 right-2.5 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition shadow-sm cursor-pointer z-10 ${
+          className={`absolute top-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full shadow-sm transition cursor-pointer z-10 ${
             isSaved
               ? 'bg-red-50 text-red-500 fill-red-500 ring-1 ring-red-200'
               : 'bg-white/90 text-slate-400 hover:text-red-500 hover:bg-white'
@@ -114,17 +114,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       </Link>
 
       {/* Product Information */}
-      <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-4">
+      <div className="flex flex-1 flex-col justify-between p-3 sm:p-4">
         <div>
           {/* Category & SKU */}
-          <div className="mb-1 flex min-w-0 flex-col items-start gap-0.5 text-[9px] text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:gap-1 sm:text-[11px]">
+          <div className="mb-1 flex min-w-0 flex-col items-start gap-0.5 text-[10px] text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:gap-1 sm:text-[11px]">
             <span className="max-w-full truncate font-bold text-indigo">{product.categoryName}</span>
             <span className="hidden max-w-full truncate font-mono text-[9px] sm:inline sm:text-[10px]">SKU: {product.sku.slice(-6)}</span>
           </div>
 
           {/* Product Title */}
           <Link to={`/product/${product.slug}`} className="block group-hover:text-indigo transition">
-            <h3 className="line-clamp-2 min-h-8 text-xs font-bold leading-4 text-navy sm:min-h-0 sm:text-sm sm:leading-snug">
+            <h3 className="line-clamp-2 min-h-10 text-[13px] font-bold leading-5 text-navy sm:min-h-0 sm:text-sm sm:leading-snug">
               {product.name}
             </h3>
           </Link>
@@ -160,7 +160,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         {/* Pricing & Actions */}
         <div className="mt-2.5 border-t border-slate-100 pt-2 sm:mt-4 sm:pt-3">
           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 sm:gap-x-2">
-            <span className="text-[15px] font-black text-navy sm:text-xl">
+            <span className="text-base font-black text-navy sm:text-xl">
               {approximatePrice ? 'Approx. ' : ''}₹{product.retailPrice.toLocaleString('en-IN')}
             </span>
             {!approximatePrice && (
@@ -215,7 +215,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               onClick={handleQuickAdd}
               disabled={purchaseUnavailable}
               aria-label={`Add ${product.name} to cart`}
-              className={`col-span-3 flex min-w-0 items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[10px] font-bold shadow-sm transition sm:col-span-1 sm:flex-1 sm:gap-1.5 sm:rounded-xl sm:px-3 sm:py-2.5 sm:text-xs ${
+              className={`col-span-3 flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-[11px] font-bold shadow-sm transition sm:col-span-1 sm:flex-1 sm:gap-1.5 sm:px-3 sm:text-xs ${
                 purchaseUnavailable
                   ? 'cursor-not-allowed bg-slate-200 text-slate-600'
                   : added
@@ -251,7 +251,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               )}`}
               target="_blank"
               rel="noreferrer"
-              className="col-start-2 shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-emerald-700 transition hover:bg-emerald-600 hover:text-white sm:col-start-auto sm:rounded-xl sm:p-2.5"
+              className="col-start-2 flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 p-2 text-emerald-700 transition hover:bg-emerald-600 hover:text-white sm:col-start-auto sm:p-2.5"
               title="Ask us about this product on WhatsApp"
               aria-label={`Ask about ${product.name} on WhatsApp`}
             >
@@ -260,7 +260,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
             <Link
               to={`/product/${product.slug}`}
-              className="col-start-3 shrink-0 rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:border-indigo hover:text-indigo sm:col-start-auto sm:rounded-xl sm:p-2.5"
+              className="col-start-3 flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:border-indigo hover:text-indigo sm:col-start-auto sm:p-2.5"
               title="View full specifications & wholesale tiers"
               aria-label={`View specifications and wholesale tiers for ${product.name}`}
             >

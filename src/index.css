@@ -15,17 +15,37 @@
 
   html {
     background-color: #14213D; /* Deep navy matching footer so bottom overscroll or gap is NEVER white! */
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
   }
 
   body {
     background-color: #F8F7F4;
     color: #14213D;
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     overflow-x: clip;
     max-width: 100vw;
     width: 100%;
     position: relative;
     min-height: 100vh;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #4F46E5;
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    color: #14213D;
+    background: rgba(79, 70, 229, 0.18);
   }
 
   #root {
@@ -88,6 +108,21 @@
   }
   .no-print {
     display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

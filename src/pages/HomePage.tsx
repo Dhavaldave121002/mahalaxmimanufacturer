@@ -49,13 +49,19 @@ const HERO_BANNER_IMAGES: Record<string, string> = {
   'banner-tote-bag-pro': '/banner-designs/banner-tote-bag.jpg',
   'banner-saree-cover-pro': '/banner-designs/banner-saree-cover.jpg'
 };
+const HERO_MOBILE_BANNER_IMAGES: Record<string, string> = {
+  'banner-roti-cover-pro': '/banner-designs/banner-roti-cover-mobile.svg',
+  'banner-veg-bag-pro': '/banner-designs/banner-veg-bag-mobile.svg',
+  'banner-tote-bag-pro': '/banner-designs/banner-tote-bag-mobile.svg',
+  'banner-saree-cover-pro': '/banner-designs/banner-saree-cover-mobile.svg'
+};
 
 const getHeroArtwork = (banner: AppBanner) => {
   const image = banner.image || HERO_BANNER_IMAGES[banner.id];
 
   return {
     image: image || '/assets/images/banner_cotton.jpg',
-    mobileImage: banner.mobileImage || image || '',
+    mobileImage: HERO_MOBILE_BANNER_IMAGES[banner.id] || banner.mobileImage || image || '',
     showTextOverlay: banner.showTextOverlay !== false
   };
 };
